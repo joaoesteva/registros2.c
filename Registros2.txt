@@ -1,0 +1,215 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_PRODUTOS 40
+
+typedef struct {
+    int codigo;
+    char descricao[100];
+    float valor_unitario;
+    int qtd_estoque;
+} Produto;
+
+int encontrarIndice(Produto p[], int n, int codigo) {
+    for (int i = 0; i < n; i++) {
+        if (p[i].codigo == codigo) {
+            return i; 
+        }
+    }
+    return -1;
+}
+
+void cadastrarProduto(Produto p[], int *n) {
+    if (*n >= MAX_PRODUTOS) {
+        printf("Erro: Capacidade máxima do cadastro atingida (%d produtos).\n", MAX_PRODUTOS);
+        return;
+    }
+    printf("Digite o código do produto: ");
+    scanf("%d", &p[*n].codigo);
+    printf("Digite a descrição: ");
+    scanf(" %[^
+]s", p[*n].descricao);
+    printf("Digite o valor unitário: ");
+    scanf("%f", &p[*n].valor_unitario);
+    printf("Digite a quantidade em estoque: ");
+    scanf("%d", &p[*n].qtd_estoque);
+    
+    (*n)++; 
+    printf("Produto cadastrado com sucesso!\n");
+}
+
+void alterarPreco(Produto p[], int n, int codigo) {
+    int idx = encontrarIndice(p, n, codigo);
+    if (idx != -1) {
+        printf("Produto encontrado: %s\n", p[idx].descricao);
+        printf("Digite o novo valor unitário: ");
+        scanf("%f", &p[idx].valor_unitario);
+        printf("Valor unitário atualizado com sucesso!\n");
+    } else {
+        printf("Erro: Produto com o código %d não encontrado.\n", codigo);
+    }
+}
+
+float obterPreco(Produto p[], int n, int codigo) {
+    int idx = encontrarIndice(p, n, codigo);
+    if (idx != -1) {
+        return p[idx].valor_unitario;
+    }
+    return -1.0; 
+}
+
+int obterEstoque(Produto p[], int n, int codigo) {
+    int idx = encontrarIndice(p, n, codigo);
+    if (idx != -1) {
+        return p[idx].qtd_estoque;
+    }
+    return -1; // Retorno de erro indicando que não foi encontrado
+}
+
+void realizarVenda(Produto p[], int n, int codigo, int qtdDesejada) {
+    int idx = encontrarIndice(p, n, codigo);
+    if (idx == -1) {
+        printf("Erro: Produto inexistente.\n");
+        return;
+    }
+
+    if (p[idx].qtd_estoque == 0) {
+        printf("AVISO: O produto '%s' está com estoque ZERO.\n", p[idx].descricao);
+        return;
+    }
+
+    if (qtdDesejada <= p[idx].qtd_estoque) {
+        p[idx].qtd_estoque -= qtdDesejada;
+        float valorPago = qtdDesejada * p[idx].valor_unitario;
+        printf("Venda realizada! Quantidade: %d | Valor a ser pago: R$ %.2f\n", qtdDesejada, valorPago);
+    } 
+    else {
+        char opcao;
+        printf("Atenção: Estoque insuficiente. Temos apenas %d unidades de '%s' disponíveis.\n", p[idx].qtd_estoque, p[idx].descricao);
+        printf("Deseja efetivar a compra de todas as unidades restantes? (s/n): ");
+        scanf(" %c", &opcao);
+        
+        if (opcao == 's' || opcao == 'S') {
+            float valorPago = p[idx].qtd_estoque * p[idx].valor_unitario;
+            printf("Venda efetivada! Estoque zerado. Valor a ser pago: R$ %.2f\n", valorPago);
+            p[idx].qtd_estoque = 0; // Zera o estoque
+        } else {
+            printf("Venda cancelada pelo usuário.\n");
+        }
+    }
+}
+
+void atualizarEstoque(Produto p[], int n, int codigo) {
+    int idx = encontrarIndice(p, n, codigo);
+    if (idx != -1) {
+        printf("Produto selecionado: %s (Estoque atual: %d)\n", p[idx].descricao, p[idx].qtd_estoque);
+        printf("Digite a nova quantidade absoluta para o estoque: ");
+        scanf("%d", &p[idx].qtd_estoque);
+        printf("Estoque atualizado com sucesso!\n");
+    } else {
+        printf("Erro: Produto não encontrado.\n");
+    }
+}
+
+void exibirTodos(Produto p[], int n) {
+    if (n == 0) {
+        printf("Nenhum produto cadastrado até o momento.\n");
+        return;
+    }
+    printf("\n--- LISTA GERAL DE PRODUTOS ---\n");
+    for (int i = 0; i < n; i++) {
+        printf("Código: %d | Descrição: %s\n", p[i].codigo, p[i].descricao);
+    }
+}
+
+void exibirEstoqueZero(Produto p[], int n) {
+    int encontrou = 0;
+    printf("\n--- PRODUTOS COM ESTOQUE ZERO ---\n");
+    for (int i = 0; i < n; i++) {
+        if (p[i].qtd_estoque == 0) {
+            printf("Código: %d | Descrição: %s\n", p[i].codigo, p[i].descricao);
+            encontrou = 1;
+        }
+    }
+    if (!encontrou) {
+        printf("Nenhum produto está com estoque zerado.\n");
+    }
+}
+
+int main(void) {
+    Produto estoque[MAX_PRODUTOS];
+    int totalProdutos = 0;
+    int opcaoMenu, codBusca, qtdVenda;
+    float precoObtido;
+    int estoqueObtido;
+
+    do {
+        printf("\n========= PAPELARIA ESCOLAR =========\n");
+        printf("1. Cadastrar Novo Produto (a)\n");
+        printf("2. Alterar Valor Unitário (b)\n");
+        printf("3. Consultar Preço por Código (c)\n");
+        printf("4. Consultar Estoque por Código (d)\n");
+        printf("5. Realizar Venda de Produto (e)\n");
+        printf("6. Atualizar Quantidade em Estoque (f)\n");
+        printf("7. Exibir Todos os Produtos (g)\n");
+        printf("8. Exibir Produtos com Estoque Zero (h)\n");
+        printf("0. Sair do Programa\n");
+        printf("Escolha uma opção: ");
+        scanf("%d", &opcaoMenu);
+        printf("=====================================\n");
+
+        switch(opcaoMenu) {
+            case 1:
+                cadastrarProduto(estoque, &totalProdutos);
+                break;
+            case 2:
+                printf("Digite o código do produto: ");
+                scanf("%d", &codBusca);
+                alterarPreco(estoque, totalProdutos, codBusca);
+                break;
+            case 3:
+                printf("Digite o código do produto: ");
+                scanf("%d", &codBusca);
+                precoObtido = obterPreco(estoque, totalProdutos, codBusca);
+                if(precoObtido != -1.0)
+                    printf("O valor unitário do produto é: R$ %.2f\n", precoObtido);
+                else
+                    printf("Produto não encontrado.\n");
+                break;
+            case 4:
+                printf("Digite o código do produto: ");
+                scanf("%d", &codBusca);
+                estoqueObtido = obterEstoque(estoque, totalProdutos, codBusca);
+                if(estoqueObtido != -1)
+                    printf("Quantidade em estoque: %d unidades\n", estoqueObtido);
+                else
+                    printf("Produto não encontrado.\n");
+                break;
+            case 5:
+                printf("Digite o código do produto: ");
+                scanf("%d", &codBusca);
+                printf("Digite a quantidade desejada: ");
+                scanf("%d", &qtdVenda);
+                realizarVenda(estoque, totalProdutos, codBusca, qtdVenda);
+                break;
+            case 6:
+                printf("Digite o código do produto: ");
+                scanf("%d", &codBusca);
+                atualizarEstoque(estoque, totalProdutos, codBusca);
+                break;
+            case 7:
+                exibirTodos(estoque, totalProdutos);
+                break;
+            case 8:
+                exibirEstoqueZero(estoque, totalProdutos);
+                break;
+            case 0:
+                printf("Encerrando o sistema da Papelaria Escolar... Até logo!\n");
+                break;
+            default:
+                printf("Opção inválida! Tente novamente.\n");
+        }
+    } while(opcaoMenu != 0);
+
+    return 0;
+}
